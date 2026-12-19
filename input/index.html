@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Input Titik Mata Air - Kabupaten Temanggung</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            padding: 32px 20px;
+        }
+
+        .card {
+            max-width: 560px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+            padding: 26px 28px;
+        }
+
+        h2 {
+            font-size: 19px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 18px;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 5px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 13.5px;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-submit {
+            background: #2563eb;
+            color: #ffffff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-submit:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-back {
+            display: inline-block;
+            text-decoration: none;
+            background: #e2e8f0;
+            color: #334155;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h2>Input Titik Mata Air Baru</h2>
+
+        <form action="input.php" method="POST">
+            <div class="form-group">
+                <label for="nama_desa">Nama Desa</label>
+                <input type="text" id="nama_desa" name="nama_desa" placeholder="Contoh: Desa Danurejo" required />
+            </div>
+
+            <div class="form-group">
+                <label for="nama_mata">Nama Mata Air</label>
+                <input type="text" id="nama_mata" name="nama_mata" placeholder="Contoh: Mata Air Sibedugam" required />
+            </div>
+
+            <div class="form-group">
+                <label for="kecamatan">Kecamatan</label>
+                <input type="text" id="kecamatan" name="kecamatan" placeholder="Contoh: Kec. Kedu" required />
+            </div>
+
+            <div class="form-group">
+                <label for="point_x">Longitude (Point X)</label>
+                <input type="text" id="point_x" name="point_x" placeholder="Contoh: 110.139339" required />
+            </div>
+
+            <div class="form-group">
+                <label for="point_y">Latitude (Point Y)</label>
+                <input type="text" id="point_y" name="point_y" placeholder="Contoh: -7.280762" required />
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn-submit">Simpan Data</button>
+                <a href="../index.php" class="btn-back">Kembali</a>
+            </div>
+        </form>
+    </div>
+</body>
+
+</html>

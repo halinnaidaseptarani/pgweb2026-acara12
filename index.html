@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Peta Sebaran Mata Air - Kabupaten Temanggung</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+        .topbar {
+            border-left: 4px solid #0284c7;
+            max-width: 340px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .toggle-table-btn {
+            margin-top: 8px;
+            padding: 6px 11px;
+            border: none;
+            border-radius: 6px;
+            background: #0f172a;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .toggle-table-btn:hover {
+            background: #1e293b;
+        }
+
+        .table-panel {
+            position: fixed;
+            left: 12px;
+            right: 12px;
+            bottom: 12px;
+            max-height: 240px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.97);
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
+            overflow: auto;
+            display: none;
+        }
+
+        .table-panel.show {
+            display: block;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .data-table th {
+            position: sticky;
+            top: 0;
+            background: #0f172a;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .data-table tbody tr {
+            cursor: pointer;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f1f5f9;
+        }
+
+        .pin-marker {
+            background: transparent;
+            border: none;
+        }
+
+        .pin-marker svg {
+            width: 44px;
+            height: 54px;
+            filter: drop-shadow(0 5px 8px rgba(15, 23, 42, 0.35));
+            transition: transform 0.16s ease;
+        }
+
+        .pin-marker:hover svg {
+            transform: translateY(-3px) scale(1.12);
+        }
+
+        .mata-air-tooltip {
+            background: #0f172a;
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 7px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+        }
+
+        .mata-air-tooltip::before {
+            border-top-color: #0f172a;
+        }
+
+        .popup-card {
+            font-size: 12.5px;
+            line-height: 1.5;
+            color: #1e293b;
+        }
+
+        .popup-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 6px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .popup-row {
+            margin: 2px 0;
+        }
+
+        .popup-key {
+            color: #64748b;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <h1>Sebaran Mata Air Kabupaten Temanggung</h1>
+        <p>Sumber Layer: <b>pgweb:view_mata_air</b></p>
+        <span id="status" class="status-badge">Memuat data...</span><br />
+        <button id="toggleTableBtn" class="toggle-table-btn" type="button">Tampilkan Tabel</button>
+    </div>
+
+    <div id="map"></div>
+
+    <div id="tablePanel" class="table-panel show">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nama Mata Air</th>
+                    <th>Desa</th>
+                    <th>Kecamatan</th>
+                    <th>Point X (Lng)</th>
+                    <th>Point Y (Lat)</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <tr>
+                    <td colspan="6">Memuat data tabel...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map').setView([-7.298, 110.102], 12);
+
+        const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        const layerName = 'pgweb:view_mata_air';
+        const wmsUrl = 'http://localhost:8080/geoserver/pgweb/wms';
+        const wfsUrl = 'wfs.php';
+
+        const wmsLayer = L.tileLayer.wms(wmsUrl, {
+            layers: layerName,
+            format: 'image/png',
+            transparent: true,
+            version: '1.1.0',
+            srs: 'EPSG:4326'
+        }).addTo(map);
+
+        const pinIcon = L.divIcon({
+            className: 'pin-marker',
+            html: `
+        <svg viewBox="0 0 36 46" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 1C9.163 1 2 8.163 2 17c0 11.75 16 28 16 28s16-16.25 16-28C34 8.163 26.837 1 18 1z"
+                fill="#e11d48" stroke="#ffffff" stroke-width="2.5"/>
+        <circle cx="18" cy="17" r="6.5" fill="#ffffff"/>
+        </svg>
+    `,
+            iconSize: [44, 54],
+            iconAnchor: [22, 54],
+            popupAnchor: [0, -50],
+            tooltipAnchor: [0, -48]
+        });
+
+        const markerGroup = L.layerGroup().addTo(map);
+        const statusEl = document.getElementById('status');
+        const tableBodyEl = document.getElementById('tableBody');
+        const tablePanelEl = document.getElementById('tablePanel');
+        const toggleTableBtn = document.getElementById('toggleTableBtn');
+
+        toggleTableBtn.textContent = 'Sembunyikan Tabel';
+        toggleTableBtn.addEventListener('click', () => {
+            const isShown = tablePanelEl.classList.toggle('show');
+            toggleTableBtn.textContent = isShown ? 'Sembunyikan Tabel' : 'Tampilkan Tabel';
+        });
+
+        function formatLabel(key) {
+            return key
+                .replace(/_/g, ' ')
+                .replace(/\b\w/g, (ch) => ch.toUpperCase());
+        }
+
+        fetch(wfsUrl)
+            .then((res) => {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
+            .then((geojson) => {
+                const features = geojson.features || [];
+                statusEl.textContent = `${features.length} Titik Mata Air Aktif`;
+                tableBodyEl.innerHTML = '';
+
+                const bounds = [];
+
+                features.forEach((feat) => {
+                    const coords = feat.geometry && feat.geometry.coordinates;
+                    if (!coords || coords.length < 2) return;
+
+                    const lng = Number(coords[0]);
+                    const lat = Number(coords[1]);
+                    if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+                    const props = feat.properties || {};
+                    const id = props.id ?? '-';
+                    const namaMata = props.nama_mata ?? 'Mata Air';
+                    const namaDesa = props.nama_desa ?? '-';
+                    const kecamatan = props.kecamatan ?? '-';
+                    const pointX = props.point_x ?? lng;
+                    const pointY = props.point_y ?? lat;
+
+                    const rowsHtml = Object.entries(props)
+                        .filter(([key]) => key !== 'geom')
+                        .map(
+                            ([key, val]) =>
+                                `<div class="popup-row"><span class="popup-key">${formatLabel(key)}:</span> ${val ?? '-'}</div>`
+                        )
+                        .join('');
+
+                    const popupHtml = `
+            <div class="popup-card">
+            <div class="popup-title">${namaMata}</div>
+            ${rowsHtml || 'Tidak ada atribut tambahan'}
+            </div>
+        `;
+
+                    const marker = L.marker([lat, lng], { icon: pinIcon })
+                        .bindTooltip(`${namaMata} (${kecamatan})`, {
+                            direction: 'top',
+                            offset: [0, -4],
+                            className: 'mata-air-tooltip'
+                        })
+                        .bindPopup(popupHtml, {
+                            maxWidth: 300
+                        })
+                        .addTo(markerGroup);
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+            <td>${id}</td>
+            <td><b>${namaMata}</b></td>
+            <td>${namaDesa}</td>
+            <td>${kecamatan}</td>
+            <td>${pointX}</td>
+            <td>${pointY}</td>
+        `;
+                    tr.addEventListener('click', () => {
+                        map.setView([lat, lng], 15);
+                        marker.openPopup();
+                    });
+                    tableBodyEl.appendChild(tr);
+
+                    bounds.push([lat, lng]);
+                });
+
+                if (features.length === 0) {
+                    tableBodyEl.innerHTML = '<tr><td colspan="6">Tidak ada data fitur.</td></tr>';
+                }
+
+                if (bounds.length > 0) {
+                    map.fitBounds(bounds, { padding: [45, 45] });
+                }
+            })
+            .catch((err) => {
+                console.error(err);
+                statusEl.textContent = `WFS gagal: ${err.message}`;
+                tableBodyEl.innerHTML = `<tr><td colspan="6">Gagal memuat data: ${err.message}</td></tr>`;
+            });
+
+        L.control.layers(
+            { 'OpenStreetMap': osm },
+            {
+                'WMS Mata Air': wmsLayer,
+                'Marker Mata Air': markerGroup
+            }
+        ).addTo(map);
+    </script>
+</body>
+
+</html>
